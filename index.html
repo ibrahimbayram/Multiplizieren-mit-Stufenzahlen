@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Der Komma-Wander-Tresor – Multiplizieren mit Stufenzahlen Klasse 6</title>
+<style>
+:root{--bg:#fff4f0;--card:#fff;--ink:#2e1c18;--mut:#7a6159;--acc:#d6336c;--ok:#2b8a3e;--bad:#c92a2a;--line:#f3d6cf}
+@media (prefers-color-scheme: dark){:root{--bg:#1d1315;--card:#2a1c1f;--ink:#f8e9ea;--mut:#c4a4a9;--acc:#ff7aa8;--ok:#69db7c;--bad:#ff8787;--line:#4c3238;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:680px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:.2em 0;color:var(--acc)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;text-align:center}
+.mut{color:var(--mut)}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 18px;background:var(--acc);color:#fff;cursor:pointer;margin:4px}
+button.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button.sel{outline:3px solid var(--ok)}
+.lv{display:block;width:100%;text-align:left;margin:6px 0}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.locks{font-size:1.8rem;letter-spacing:6px}
+.sum{font-size:1.7rem;margin:14px 0;font-variant-numeric:tabular-nums;line-height:1.6}
+.sum.txt{font-size:1.1rem;text-align:left}
+.box{display:inline-block;width:34px;height:34px;border:2px solid var(--acc);border-radius:6px;background:var(--bg);vertical-align:middle}
+.ans{display:inline-flex;gap:8px;align-items:center}
+input{font:inherit;font-size:1.3rem;text-align:center;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+#v{width:170px}
+.msg{min-height:1.6em;font-weight:700;margin-top:8px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div id="pin">
+  <h1>▌DER KOMMA-WANDER-TRESOR</h1>
+  <div class="card">
+    <p>🔐 Bitte gib die PIN ein.</p>
+    <p><input id="pi" type="password" autocomplete="off" aria-label="PIN" style="width:200px"></p>
+    <p><button id="pb">Öffnen</button></p>
+    <div class="msg bad" id="pm"></div>
+  </div>
+</div>
+
+<div id="start" hidden>
+  <h1>▌DER KOMMA-WANDER-TRESOR</h1>
+  <div class="card">
+    <p>Graf Nenner hat die Geheimrezepte weggeschlossen! Jeder Tresor hat 5 Schlösser. Lass das Komma wandern und knacke so viele Tresore wie möglich. Du hast 3 Leben.</p>
+    <p><b>Deine Nummer:</b> <input id="num" type="text" inputmode="numeric" maxlength="6" aria-label="Schülernummer" style="width:100px"></p>
+    <p><b>Wähle dein Niveau:</b></p>
+    <div id="lvls"></div>
+    <p><button id="go">Spiel starten</button></p>
+    <p class="mut" style="font-size:.9rem">Schreibe das Ergebnis mit Komma, zum Beispiel 68,3. Große Zahlen ohne Leerzeichen. Mit dem Knopf +/− wählst du das Vorzeichen.</p>
+  </div>
+</div>
+
+<div id="game" hidden>
+  <div class="top"><div><b id="sc"></b> <span class="mut" id="st"></span></div><div id="lives" style="font-size:1.3rem"></div></div>
+  <div class="card">
+    <div class="locks" id="locks"></div>
+    <div class="mut" id="stat"></div>
+    <div class="sum" id="sum"></div>
+    <div class="ans">
+      <button class="alt" id="sg" aria-label="Vorzeichen">+</button>
+      <input id="v" type="text" inputmode="decimal" autocomplete="off" aria-label="Ergebnis" placeholder="z. B. 68,3">
+    </div>
+    <div style="margin-top:10px"><button id="chk">Prüfen</button><button class="alt" id="hint">Tipp</button><button class="alt" id="fin">Beenden</button></div>
+    <div class="msg" id="msg"></div>
+  </div>
+</div>
+
+<div id="over" hidden>
+  <div class="card">
+    <div style="font-size:3rem">🌫️🪦</div>
+    <h1 id="oh">Das Rezept ist zu Asche zerfallen!</h1>
+    <p>Du hast <b id="tres">0</b> Tresore geknackt und <b id="pts">0</b> Punkte geholt.</p>
+    <div id="rep" style="text-align:left;display:inline-block"></div>
+    <p class="mut">Zeige dieses Ergebnis deiner Lehrkraft oder schicke ihr den Text:</p>
+    <p id="code" style="font-weight:700;user-select:all;word-break:break-word"></p>
+    <button class="alt" id="cp">Ergebnis kopieren</button>
+    <p><button id="again">Nochmal spielen</button></p>
+  </div>
+</div>
+</main>
+<script>
+var $=function(x){return document.getElementById(x)};
+function hs(s){var x=5381;for(var i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))>>>0;return x}
+function tryPin(){
+  if(hs($('pi').value.trim().toUpperCase())===2795366977){$('pin').hidden=true;$('start').hidden=false}
+  else{$('pm').textContent='Falsche PIN. Frage deine Lehrkraft.';$('pi').value=''}
+}
+$('pb').onclick=tryPin;
+$('pi').addEventListener('keydown',function(e){if(e.key==='Enter')tryPin()});
+
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function pick(a){return a[rnd(0,a.length-1)]}
+// Zahl: u = Tausendstel (ganze Zahl), k = Nachkommastellen. Ergebnis E in 1e-6.
+function num(k,lo,hi){
+  var ip=rnd(lo,hi),m=Math.pow(10,k),f=0;
+  if(k>0){do{f=rnd(1,m-1)}while(f%10===0);}
+  else if(ip===0)ip=1;
+  return {u:ip*1000+f*Math.pow(10,3-k),k:k};
+}
+function fmt(x){
+  var ip=Math.floor(x.u/1000),fr=('00'+(x.u%1000)).slice(-3).slice(0,x.k);
+  return x.k>0?ip+','+fr:String(ip);
+}
+function fu(e){ // e in 1e-6 -> Text
+  var s=Math.abs(e),ip=Math.floor(s/1e6),fr=('00000'+(s%1e6)).slice(-6).replace(/0+$/,'');
+  return (e<0?'−':'')+ip+(fr?','+fr:'');
+}
+function parseDec(s,sign){
+  s=s.trim().replace(',','.').replace('−','-').replace(/\s/g,'');
+  if(s[0]==='-'){sign=-sign;s=s.slice(1)}
+  if(!/^(\d+(\.\d*)?|\.\d+)$/.test(s))return null;
+  var p=s.split('.'),f=p[1]||'';
+  if(f.length>6)return null;
+  return sign*(parseInt(p[0]||'0',10)*1e6+parseInt((f+'000000').slice(0,6),10));
+}
+function sp(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')}
+var LV=[
+ ['1','Mal 10 und mal 100'],
+ ['2','Mal 10, 100 und 1000 (fehlende Nullen)'],
+ ['3','Negative Zahlen'],
+ ['4','Maßstab: Karte und Wirklichkeit (in cm)'],
+ ['5','Verbindung: Platzhalter, Maßstab in km, Sachaufgaben']
+];
+var HINTS={
+ kv:'Mal 10, 100, 1000: Das Komma wandert so viele Stellen nach rechts, wie die Stufenzahl Nullen hat. Fehlende Stellen füllst du mit Nullen auf.',
+ ng:'Rechne zuerst ohne Vorzeichen (Komma wandert nach rechts). Minus mal Plus ergibt Minus, Minus mal Minus ergibt Plus.',
+ mk:'Maßstab 1 : 100 000 heißt: 1 cm auf der Karte sind 100 000 cm in der Wirklichkeit. Multipliziere mit der Stufenzahl. Merke: 100 000 cm = 1 km.',
+ ph:'Wohin ist das Komma gewandert? Zähle die Stellen. Eine Stelle gleich 10, zwei Stellen gleich 100, drei Stellen gleich 1000.',
+ tx:'Überlege, mit welcher Stufenzahl du malnehmen musst. Das Komma wandert nach rechts.'
+};
+var TN={kv:'Komma verschieben',ng:'Negative Zahlen',mk:'Maßstab',ph:'Platzhalter',tx:'Sachaufgabe'};
+var level=1,lives,score,streak,best,tres,lock,q,st,num_='',sneg=false,busy=false;
+
+function gen(){
+  var a,f,e,E,k,h,t;
+  if(level===1){
+    f=pick([10,100]);a=num(rnd(1,3),0,60);
+    return {t:'kv',h:fmt(a)+' · '+f+' =',E:a.u*1000*f};
+  }
+  if(level===2){
+    f=pick([10,100,1000]);a=num(rnd(0,3),0,99);
+    if(Math.random()<.5)return {t:'kv',h:fmt(a)+' · '+f+' =',E:a.u*1000*f};
+    return {t:'kv',h:f+' · '+fmt(a)+' =',E:a.u*1000*f};
+  }
+  if(level===3){
+    f=pick([10,100,1000]);a=num(rnd(1,3),0,50);
+    var na=Math.random()<.6,nf=!na||Math.random()<.35,first=Math.random()<.5;
+    var sa=na?-1:1,sf=nf?-1:1;
+    var A=(na?'−':'')+fmt(a),F=(nf?'−':'')+f;
+    var s1,s2;
+    if(first){s1=A;s2=nf?'(−'+f+')':String(f)}
+    else{s1=F;s2=na?'(−'+fmt(a)+')':fmt(a)}
+    return {t:'ng',h:s1+' · '+s2+' =',E:sa*sf*a.u*1000*f};
+  }
+  if(level===4){
+    var sc=pick([10000,100000,1000000]);a=num(1,1,60);
+    return {t:'mk',h:'Maßstab 1 : '+sp(sc)+'. Auf der Karte: '+fmt(a)+' cm. Wie viele Zentimeter sind das in Wirklichkeit?',E:a.u*1000*sc,txt:1};
+  }
+  t=pick(['mk','mk','tx','tx','ph']);
+  if(t==='mk'){
+    var s2c=pick([100000,1000000]);a=num(1,1,40);
+    return {t:'mk',h:'Maßstab 1 : '+sp(s2c)+'. Auf der Karte: '+fmt(a)+' cm. Wie viele Kilometer sind das in Wirklichkeit?',E:a.u*1000*(s2c/100000),txt:1};
+  }
+  if(t==='ph'){
+    f=pick([10,100,1000]);a=num(rnd(1,3),0,30);
+    return {t:'ph',h:fmt(a)+' · <span class="box"></span> = '+fu(a.u*1000*f),E:f*1e6};
+  }
+  f=pick([10,100,1000]);
+  var T=pick([
+    function(){var x=num(2,1,2);return ['Ein Rad rollt bei einer Umdrehung '+fmt(x)+' m weit. Wie weit kommt es bei '+f+' Umdrehungen? (in m)',x]},
+    function(){var x=num(2,0,0);return ['Ein Blatt Papier ist '+fmt(x)+' mm dick. Wie dick sind '+f+' Blätter? (in mm)',x]},
+    function(){var x=num(2,0,3);return ['Ein Bleistift kostet '+fmt(x)+' €. Wie viel kosten '+f+' Stück? (in €)',x]}
+  ])();
+  return {t:'tx',h:T[0],E:T[1].u*1000*f,txt:1};
+}
+function make(){
+  for(var k=0;k<100;k++){var r=gen();if(!q||q.h!==r.h)return r}
+}
+function bar(){
+  $('sc').textContent=score+' Punkte';
+  $('st').textContent=streak>1?'🔥 Serie '+streak:'';
+  $('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives);
+  var h='';for(var i=0;i<5;i++)h+=(i<lock?'🔓':'🔒');$('locks').textContent=h;
+}
+function draw(){
+  bar();
+  $('stat').textContent='Niveau '+level+' · Tresor Nr. '+(tres+1)+' · Schloss '+(lock+1)+' von 5';
+  $('sum').className='sum'+(q.txt?' txt':'');
+  $('sum').innerHTML=q.h;
+  $('v').value='';sneg=false;$('sg').textContent='+';
+}
+function msg(s,c){$('msg').textContent=s;$('msg').className='msg '+(c||'')}
+function show(id){['pin','start','game','over'].forEach(function(k){$(k).hidden=(k!==id)})}
+function begin(){
+  num_=$('num').value.trim();
+  if(!num_){$('num').focus();$('num').style.borderColor='var(--bad)';return}
+  st={ok:0,bad:0,cat:{}};
+  lives=3;score=0;streak=0;best=0;tres=0;lock=0;q=null;busy=false;
+  q=make();show('game');msg('');draw();
+}
+$('sg').onclick=function(){sneg=!sneg;$('sg').textContent=sneg?'−':'+'};
+function rec(ok){
+  st[ok?'ok':'bad']++;
+  var c=st.cat[q.t]||(st.cat[q.t]={ok:0,n:0});c.n++;if(ok)c.ok++;
+}
+$('chk').onclick=function(){
+  if(busy)return;
+  var v=parseDec($('v').value,sneg?-1:1);
+  if(v===null){msg('Bitte eine Zahl mit Komma eintragen, zum Beispiel 68,3.','bad');return}
+  if(v===q.E){
+    streak++;if(streak>best)best=streak;
+    score+=10;rec(true);lock++;busy=true;bar();
+    var bonus=lock>=5;
+    msg(bonus?'🎉 Tresor geknackt! Rezept gerettet, +25 Bonus':'Richtig! +10','ok');
+    setTimeout(function(){
+      busy=false;
+      if(bonus){lock=0;tres++;score+=25}
+      q=make();draw();msg('');
+    },bonus?1900:1300);
+  }else{
+    lives--;streak=0;rec(false);bar();
+    if(lives<=0)finish();
+    else msg('Leider falsch. Noch '+lives+' Leben. Tipp: '+HINTS[q.t],'bad');
+  }
+};
+function pct(a,b){return b?Math.round(100*a/b):0}
+function lev(){var t=st.ok+st.bad,p=pct(st.ok,t);return t<5?['⚪','Zu wenige Aufgaben']:p>=85?['🟢','Sicher']:p>=60?['🟡','Fast sicher']:['🔴','Nochmal üben']}
+function finish(){
+  $('tres').textContent=tres;$('pts').textContent=score;
+  $('oh').textContent=lives<=0?'Das Rezept ist zu Asche zerfallen!':'Spiel beendet';
+  var t=st.ok+st.bad,L=lev();
+  var cats=Object.keys(st.cat).map(function(k){return TN[k]+' '+st.cat[k].ok+'/'+st.cat[k].n}).join(', ');
+  var rows=['Nummer: '+num_,'Niveau: '+level,'Richtig: '+st.ok+' von '+t+' ('+pct(st.ok,t)+' %)','Nach Aufgabenart: '+(cats||'–'),'Beste Serie: '+best,'Einschätzung: '+L[0]+' '+L[1]];
+  $('rep').textContent='';
+  rows.forEach(function(r){var p=document.createElement('div');p.textContent=r;$('rep').appendChild(p)});
+  $('code').textContent='Nr. '+num_+' | Niveau '+level+' | '+st.ok+'/'+t+' richtig ('+pct(st.ok,t)+' %) | '+cats+' | '+L[0]+' '+L[1];
+  $('cp').textContent='Ergebnis kopieren';
+  show('over');
+}
+$('hint').onclick=function(){msg('Tipp: '+HINTS[q.t])};
+$('fin').onclick=function(){if(st&&(st.ok+st.bad)>0)finish();else show('start')};
+$('again').onclick=function(){show('start')};
+$('go').onclick=begin;
+$('cp').onclick=function(){var t=$('code').textContent,f=function(){$('cp').textContent='Bitte Text markieren und kopieren'};try{navigator.clipboard.writeText(t).then(function(){$('cp').textContent='Kopiert ✓'},f)}catch(e){f()}};
+$('v').addEventListener('keydown',function(e){if(e.key==='Enter')$('chk').click()});
+LV.forEach(function(m){
+  var b=document.createElement('button');b.className='alt lv'+(m[0]==='1'?' sel':'');b.textContent='Niveau '+m[0]+': '+m[1];
+  b.onclick=function(){level=parseInt(m[0],10);[].forEach.call($('lvls').children,function(c){c.classList.remove('sel')});b.classList.add('sel')};
+  $('lvls').appendChild(b);
+});
+</script>
+</body>
+</html>
